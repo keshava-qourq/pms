@@ -5,151 +5,89 @@
 <!-- sdlc:auto:start narrative -->
 ## Overview
 
-### ARCH-OVERVIEW · approved · source: architecture:summary
+### ARCH-001 · approved · source: architecture:summary
 
-Architecture revision applying a black-and-white/greyscale monochrome theme across every delivered screen, plus a cross-screen visual-regression/accessibility QA pass. Purely a React presentation-layer change -- no backend, data model, API, deployment or service change.
+Approved architecture revision applying a monochrome black-and-white/greyscale restyle across every delivered screen, with no backend, data, API, deployment or service changes.
 
-Note: input gives conflicting version labels -- the structured field states 'Version: 1' while the summary text calls this 'Revision 2 of the PMS Solution Architecture'; both are recorded here since the input does not reconcile them. Component ids, endpoint paths and the rest of the design carry forward unchanged from the prior revision. Frontend component responsibility updated to note the monochrome design system; an optional end-to-end/visual-regression test library is recommended to support US-017.
+Architecture input gives version field '1' but its own summary text calls this 'Revision 2 of the PMS Solution Architecture' — both recorded as given, not reconciled.
+Change scope: sign-in, invite, projects dashboard, project create/edit, task create/edit, and Kanban board screens (US-013–US-016) now use only black/white/greyscale tones, distinguishing status, cards, errors and validation by shading, borders, typography and contrast rather than color. Includes a cross-screen visual-regression and accessibility QA pass at desktop and mobile widths (US-017).
+Entirely a React 19 presentation-layer change: all component ids, endpoint paths, data model and services carry forward unchanged. Frontend component responsibility text updated to note the monochrome design system; an optional end-to-end/visual-regression test library is recommended to support US-017.
 
 **Related:** US-013, US-014, US-015, US-016, US-017
 
-### ARCH-COMP-FRONTEND · approved · source: architecture:components:frontend
+### ARCH-002 · approved · source: architecture:components
 
-Web App (React 19): responsive single-page UI covering sign-in, projects dashboard, Kanban board, task list, and task detail with comments/checklists/labels.
+Six architecture components: web frontend, API backend, background worker, database, queue, and object store.
 
-Keeps views in sync over shared task state. Applies a monochrome black-and-white/greyscale design system across all screens, distinguishing status and errors by shading, borders, typography and contrast rather than color (US-013..US-017).
+- frontend: Web App (React 19) — responsive SPA for sign-in, projects dashboard, Kanban board, task list, task detail (comments, checklists, labels); keeps views in sync over shared task state; applies the monochrome design system (US-013..US-017).
+- backend: API Service (FastAPI 0.115) — REST API for auth, projects, tasks, comments, checklists, labels; enforces sign-in on all project/task endpoints and admin-only invites; enqueues outbound notifications.
+- worker: Notification Worker (Celery, Python) — consumes queued jobs to push Slack webhook messages and SendGrid emails in the background, retrying on transient failures.
+- database: PostgreSQL Database (PostgreSQL 16) — stores users, invitations, projects, tasks, comments, checklist items, labels, and in-app notifications with their relationships.
+- queue: Redis Queue (Redis 7) — message broker holding outbound notification jobs so saves return immediately; failed sends retried.
+- object_store: File Storage (Amazon S3) — bucket provisioned for task file attachments.
 
-**Related:** US-008, US-009, US-013, US-014, US-015, US-016, US-017
+### ARCH-003 · approved · source: architecture:critical_paths
 
-### ARCH-COMP-BACKEND · approved · source: architecture:components:backend
+Three critical paths: sign-in, task creation with notification fan-out, and Kanban drag-to-update-status.
 
-API Service (FastAPI 0.115): REST API for auth, projects, tasks, comments, checklists and labels.
+- Email/password sign-in: member submits credentials; API verifies password hash and issues a JWT; unauthenticated access to project/task pages redirects to sign-in. Sign-in/invite screens render in the monochrome theme; invalid-credentials error distinguished by contrast and typography, not color (US-013).
+- Create task and notify: member creates a task in a project; API persists it and enqueues Slack + email notifications so the save is not blocked.
+- Kanban drag updates status: dragging a card to another column patches the task status; change persists and reflects in the list view over shared task state. In the monochrome theme, columns/cards are told apart by shading, borders and labels, and the moved card's new status is shown without relying on color (US-016).
 
-Enforces sign-in on all project/task endpoints and admin-only invites. Enqueues outbound notifications rather than sending them synchronously.
+**Related:** US-013, US-016
 
-### ARCH-COMP-WORKER · approved · source: architecture:components:worker
+### ARCH-004 · approved · source: architecture:entities
 
-Notification Worker (Celery, Python): background consumer for outbound notification jobs.
+Relational data model covering users, invitations, projects, tasks, and their collaboration sub-entities.
 
-Consumes queued jobs to push Slack webhook messages and send SendGrid emails in the background, retrying on transient failures.
+- users: id, email, password_hash, name, is_admin, created_at.
+- invitations: id, email, token, invited_by, accepted, created_at, expires_at.
+- projects: id, name, description, created_by, created_at.
+- tasks: id, project_id, title, description, owner_id, due_date, status, created_at, updated_at.
+- comments: id, task_id, author_id, body, created_at.
+- checklist_items: id, task_id, title, is_complete, position.
+- labels: id, name, color.
+- task_labels: task_id, label_id.
+- notifications: id, user_id, type, payload, read, created_at.
 
-### ARCH-COMP-DB · approved · source: architecture:components:database
+### ARCH-005 · approved · source: architecture:endpoints
 
-PostgreSQL Database (PostgreSQL 16): system of record for all relational entities.
+REST API surface for auth, invitations, projects, tasks, comments, checklists, labels, and notifications.
 
-Stores users, invitations, projects, tasks, comments, checklist items, labels and in-app notifications with their relationships.
+- POST /auth/login — authenticate, returns JWT.
+- POST /auth/accept-invite — invitee sets password via invite token.
+- GET /auth/me — current signed-in user.
+- POST /invitations — admin invites colleague; blocks duplicates.
+- GET /projects, POST /projects, GET /projects/{id}, PATCH /projects/{id} — project CRUD; name required on create.
+- GET /projects/{id}/tasks, POST /projects/{id}/tasks — list/create tasks (title required; create enqueues notification).
+- GET /tasks/{id} — task with comments, checklist, labels.
+- PATCH /tasks/{id} — update status/owner/due date; enqueues notification.
+- GET /tasks/{id}/comments, POST /tasks/{id}/comments — list chronological comments; empty text rejected.
+- POST /tasks/{id}/checklist, PATCH /checklist/{id} — add checklist item (starts incomplete); toggle complete.
+- GET /labels, POST /tasks/{id}/labels, DELETE /tasks/{id}/labels/{label_id} — label list/apply/remove.
+- GET /notifications — current user's in-app notifications.
 
-### ARCH-COMP-QUEUE · approved · source: architecture:components:queue
+### ARCH-006 · approved · source: architecture:deployment_nodes
 
-Redis Queue (Redis 7): message broker for outbound notification jobs.
+Six deployment nodes spanning web, API, worker, database, queue and object storage.
 
-Holds outbound notification jobs so saves return immediately and failed sends are retried, decoupling user-facing writes from Slack/email delivery.
+- web: React 19 SPA served via Next.js, Node.js.
+- api: FastAPI 0.115 (Uvicorn), Python 3.12.
+- worker: Celery worker, Python 3.12.
+- postgres: Amazon RDS for PostgreSQL 16.
+- redis: Redis 7 (redis:7-alpine).
+- s3: Amazon S3 bucket.
 
-### ARCH-COMP-S3 · approved · source: architecture:components:object_store
+### ARCH-007 · approved · source: architecture:technology_decisions
 
-File Storage (Amazon S3): object storage bucket provisioned for task file attachments.
+Confirmed technology choices and the alternatives considered for each layer.
 
-Dedicated S3 bucket used to store attachments outside of the relational database.
+- Frontend: React 19 (alternatives: Vue, Svelte) — drives the three state-heavy, live-updating screens (Kanban, list, task detail) from one responsive codebase with drag-and-drop and inline editing, via a scaffolded Next.js app; monochrome restyle (US-013..US-017) handled with shared CSS/design tokens over the same component tree.
+- Backend: FastAPI 0.115 (alternatives: Flask, Django REST Framework) — serves project/task CRUD, enforces JWT auth on all pages, eases one-way Slack webhook/email integration, automatic OpenAPI docs.
+- Database: PostgreSQL 16 (alternatives: MySQL, SQLite) — highly relational model (projects→tasks→comments/checklists, many-to-many labels) maps naturally; comfortably within capacity for a few dozen projects / 25 users.
+- Cloud: AWS (alternatives: GCP, Azure) — managed RDS PostgreSQL, S3, and compute in one place for a single internal team; scales down affordably for 25 users.
 
-### ARCH-CP-AUTH · approved · source: architecture:critical_paths:signin
-
-Email/password sign-in critical path: credential verification, JWT issuance, and redirect-to-sign-in for unauthenticated access.
-
-A member submits credentials; the API verifies the password hash and issues a JWT. Unauthenticated access to project/task pages is redirected to sign-in. Sign-in and invite screens render in the monochrome theme, with the invalid-credentials error distinguished by contrast and typography, not color (US-013).
-
-**Related:** US-001, US-013
-
-### ARCH-CP-TASKNOTIFY · approved · source: architecture:critical_paths:create_task
-
-Create-task critical path: task persisted immediately, notifications enqueued asynchronously.
-
-A member creates a task in a project; the API persists it and enqueues Slack and email notifications so the save is not blocked by outbound delivery.
-
-**Related:** US-006
-
-### ARCH-CP-KANBAN · approved · source: architecture:critical_paths:kanban_drag
-
-Kanban drag-update critical path: dragging a card patches task status and syncs with the list view.
-
-Dragging a card to another column patches the task status; the change persists and is reflected in the list view over the shared task state. In the monochrome theme, columns and cards are told apart by shading, borders and labels, and the moved card's new status is reflected visually without relying on color (US-016).
-
-**Related:** US-008, US-016
-
-### ARCH-ENTITIES · approved · source: architecture:entities
-
-Relational data model covering users, invitations, projects, tasks, comments, checklist items, labels and notifications.
-
-- users: id, email, password_hash, name, is_admin, created_at
-- invitations: id, email, token, invited_by, accepted, created_at, expires_at
-- projects: id, name, description, created_by, created_at
-- tasks: id, project_id, title, description, owner_id, due_date, status, created_at, updated_at
-- comments: id, task_id, author_id, body, created_at
-- checklist_items: id, task_id, title, is_complete, position
-- labels: id, name, color
-- task_labels: task_id, label_id
-- notifications: id, user_id, type, payload, read, created_at
-
-### ARCH-ENDPOINTS · approved · source: architecture:endpoints
-
-REST API surface for auth, invitations, projects, tasks, comments, checklists and labels.
-
-- POST /auth/login -- authenticate, returns JWT
-- POST /auth/accept-invite -- invitee sets password via invite token
-- GET /auth/me -- current user
-- POST /invitations -- admin invites colleague, blocks duplicates
-- GET /projects -- list with task counts
-- POST /projects -- create (name required)
-- GET /projects/{id} -- get one
-- PATCH /projects/{id} -- edit name/description
-- GET /projects/{id}/tasks -- list tasks for board/list views
-- POST /projects/{id}/tasks -- create task (title required), enqueues notification
-- GET /tasks/{id} -- get task with comments, checklist, labels
-- PATCH /tasks/{id} -- update status/owner/due date, enqueues notification
-- GET /tasks/{id}/comments -- chronological list
-- POST /tasks/{id}/comments -- post comment (empty rejected)
-- POST /tasks/{id}/checklist -- add checklist item, starts incomplete
-- PATCH /checklist/{id} -- toggle complete state
-- GET /labels -- list labels
-- POST /tasks/{id}/labels -- apply label
-- DELETE /tasks/{id}/labels/{label_id} -- remove label
-- GET /notifications -- current user's in-app notifications
-
-### ARCH-DEPLOYMENT-NODES · approved · source: architecture:deployment_nodes
-
-Deployment topology: web SPA, API, worker, managed Postgres, Redis and S3.
-
-- web: React 19 SPA served via Next.js, Node.js
-- api: FastAPI 0.115 (Uvicorn), Python 3.12
-- worker: Celery worker, Python 3.12
-- postgres: Amazon RDS for PostgreSQL 16
-- redis: Redis 7 (redis:7-alpine)
-- s3: Amazon S3 bucket
-
-### ARCH-TECH-FRONTEND · approved · source: architecture:technology_decisions:frontend
-
-React 19 chosen over Vue/Svelte for the state-heavy, live-updating Kanban/list/task-detail screens.
-
-React 19 drives the three state-heavy, live-updating screens from one responsive codebase, with drag-and-drop and inline editing, delivered via the scaffolded Next.js app. The monochrome restyle (US-013..US-017) is handled with shared CSS/design tokens over the same component tree.
-
-**Related:** US-008, US-009, US-013, US-016
-
-### ARCH-TECH-BACKEND · approved · source: architecture:technology_decisions:backend
-
-FastAPI 0.115 chosen over Flask/Django REST Framework.
-
-Cleanly serves project/task CRUD, enforces JWT auth on all pages, and makes the one-way Slack webhook and email integrations easy to wire, with automatic OpenAPI docs for the team.
-
-### ARCH-TECH-DB · approved · source: architecture:technology_decisions:database
-
-PostgreSQL 16 chosen over MySQL/SQLite.
-
-The highly relational model -- projects to tasks, tasks to comments, checklists, and many-to-many labels -- maps naturally to PostgreSQL 16, comfortably within capacity for a few dozen projects and 25 users.
-
-### ARCH-TECH-CLOUD · approved · source: architecture:technology_decisions:cloud
-
-AWS chosen over GCP/Azure.
-
-Provides managed RDS PostgreSQL, S3 for attachments and compute in one place, so a single internal team avoids stitching vendors together; scales down affordably for 25 users.
+**Related:** US-013, US-014, US-015, US-016, US-017
 <!-- sdlc:auto:end narrative -->
 
 <!-- sdlc:auto:start building-blocks -->

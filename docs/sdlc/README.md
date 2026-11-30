@@ -5,7 +5,7 @@
 <!-- sdlc:auto:start overview -->
 project management system
 
-**Documentation version:** v13
+**Documentation version:** v14
 <!-- sdlc:auto:end overview -->
 
 ## Contents
@@ -14,10 +14,10 @@ project management system
 | Document | State |
 |---|---|
 | [Requirements](requirements/README.md) | v3 approved |
-| [Architecture](architecture/README.md) | 17 entries |
+| [Architecture](architecture/README.md) | 7 entries |
 | [Planning](planning/README.md) | 9 entries |
 | [Development](development/README.md) | 0 entries |
-| [Testing](testing/README.md) | 1 entry |
+| [Testing](testing/README.md) | 2 entries |
 | [Deployment](deployment/README.md) | 0 entries |
 | [Maintenance](maintenance/README.md) | 0 entries |
 | [Data model](architecture/data-model.md) | generated |
@@ -32,7 +32,7 @@ project management system
 | [Runbook](deployment/runbook.md) | not deployed yet |
 | [Release notes](deployment/release-notes.md) | 0 releases |
 | [Traceability matrix](traceability-matrix.md) | 18 requirements |
-| [Changelog](CHANGELOG.md) | 13 versions |
+| [Changelog](CHANGELOG.md) | 14 versions |
 <!-- sdlc:auto:end contents -->
 
 ## Open gaps

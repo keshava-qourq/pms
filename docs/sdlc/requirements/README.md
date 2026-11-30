@@ -5,79 +5,67 @@
 <!-- sdlc:auto:start narrative -->
 ## Summary
 
-### REQ-TECHSTACK · approved · source: requirements:technology-stack
+### REQ-001 · approved · source: requirements:technology-stack
 
-Technology stack approved by the product owner (requirements v3): FastAPI 0.115 backend, AWS cloud, PostgreSQL 16 database, React 19 frontend.
+Product owner approved a fixed technology stack: FastAPI backend, PostgreSQL database, React frontend, AWS cloud. Design must use exactly these, no substitutions.
 
-- Backend: FastAPI 0.115 -- lean, fast Python framework; handles simple 'everyone can edit everything' rule with a basic admin tier; easy one-way Slack webhook/email integrations; automatic API docs.
-- Cloud: AWS -- managed PostgreSQL, S3 for attachments, and compute in one vendor for a single internal team; scales down affordably for 25 users, stays dependable as the company grows.
-- Database: PostgreSQL 16 -- models relational data (projects, tasks, owners, due dates, comments, checklists, labels, task dependencies/timeline) and activity history reliably; far inside its comfort zone at a few dozen projects / 25 users.
-- Frontend: React 19 -- drives three interchangeable live-updating views (Kanban, list, Gantt/timeline) plus drag-and-drop, inline comments and checklists from one responsive codebase for desktop and mobile browsers.
+- Backend: FastAPI 0.115 — handles project/task CRUD, a flat 'everyone edits everything' permission model with a basic admin tier, and one-way Slack/email integrations; gives automatic API docs.
+- Cloud: AWS — managed PostgreSQL, S3 for attachments, and app hosting in one vendor; scales down affordably for 25 users.
+- Database: PostgreSQL 16 — models the relational data (projects, tasks, owners, due dates, comments, checklists, labels, dependencies) and activity history; well within capacity for a few dozen projects / 25 users.
+- Frontend: React 19 — drives the three interchangeable live-updating views (Kanban, list, Gantt/timeline per original vision) plus drag-and-drop, inline comments and checklists, from one responsive codebase (desktop + mobile browser, no native apps).
 
-### REQ-SERVICES · approved · source: requirements:services
+### REQ-002 · approved · source: requirements:services
 
-Approved runtime services: Amazon S3 for attachments, SendGrid for email, Redis as an outbound job queue, and Slack via incoming webhook.
+Four runtime services were approved for the app: S3 file storage, SendGrid email, a Redis queue, and a Slack webhook integration, each with a defined credential/env need.
 
-- File storage: Amazon S3 (saas; env AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION, S3_BUCKET) -- task file attachments belong in object storage, not the database, to keep uploads cheap and the app fast.
-- Email: SendGrid (saas; env SENDGRID_API_KEY) -- delivers email notifications and admin invites reliably with a single API key.
-- Queue: Redis as a queue (container redis:7-alpine) -- outbound Slack/email side-effects shouldn't block a task save; lightweight queue sends in background and retries on Slack/email outages.
-- Chat: Slack (custom; env SLACK_WEBHOOK_URL) -- updates pushed to the team's Slack channel via incoming webhook.
-Full API key list required: AWS_ACCESS_KEY_ID, AWS_REGION, AWS_SECRET_ACCESS_KEY, REDIS_URL, S3_BUCKET, SENDGRID_API_KEY, SLACK_WEBHOOK_URL.
+- File storage: Amazon S3 (saas) — env AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION, S3_BUCKET; stores task file attachments outside the database.
+- Email: SendGrid (saas) — env SENDGRID_API_KEY; sends notification emails and admin invites.
+- Queue: Redis (container redis:7-alpine) — used as a queue so outbound Slack/email side-effects don't block task saves, with retry on transient failure.
+- Chat: Slack (custom) — env SLACK_WEBHOOK_URL; pushes update notifications to a team Slack channel via incoming webhook.
+- Full API key/env list required by the app: AWS_ACCESS_KEY_ID, AWS_REGION, AWS_SECRET_ACCESS_KEY, REDIS_URL, S3_BUCKET, SENDGRID_API_KEY, SLACK_WEBHOOK_URL. All values are placeholders to be set at deployment, e.g. <aws-access-key-id>, <sendgrid-api-key>, <slack-webhook-url>.
 
-### REQ-SCOPE · approved · source: requirements:scope
+### REQ-003 · approved · source: requirements:scope
 
-Lightweight MVP scope: in-scope capabilities cover sign-in, projects, tasks, two task views, collaboration and a dashboard; explicitly excludes native mobile apps and two-way external sync.
+Defines the lightweight MVP delivery boundary: what capabilities are built now versus explicitly excluded.
 
-In scope: Team member sign-in (email/password, no SSO in v1); Projects to organize work; Tasks with owners, due dates and statuses; Kanban board view; Task list view; Task comments; Checklists/subtasks; Labels on tasks; Projects overview dashboard.
-Out of scope -- do not design or build: Native iOS/Android mobile apps; Two-way sync with external systems such as Jira, GitHub, calendars, or file storage.
+In scope: Team member sign-in; Email and password sign-in (no SSO in the first version); Projects to organize work; Projects overview dashboard; Tasks with owners, due dates, and statuses; Kanban board view of tasks; Task list view; Task comments; Checklists / subtasks on tasks; Labels on tasks.
+Out of scope — do not design or build: Native iOS/Android mobile apps; Two-way sync with external systems like Jira, GitHub, calendars, or file storage.
+Delivery scope recorded as 'lightweight'; requirements version 3.
 
-### REQ-AUTH · approved · source: requirements:scope
+### REQ-004 · approved · source: requirements:capabilities
 
-Email/password sign-in for internal team members; no SSO/SAML in v1.
+Authentication and team-membership capability group: email/password sign-in for all team members, with no SSO in the first version.
 
-Team members sign in with email and password to access the team's projects and tasks. No single sign-on or SAML integration is included in this version.
+- Team member sign-in.
+- Email and password sign-in (no SSO in the first version).
 
-**Related:** EPIC-001
+### REQ-005 · approved · source: requirements:capabilities
 
-### REQ-PROJECTS · approved · source: requirements:scope
+Projects capability group: organizing work into projects and giving the team an at-a-glance overview.
 
-Projects organize related tasks for the team.
+- Projects to organize work.
+- Projects overview dashboard.
 
-Capability: Projects to organize work -- team members create and manage projects that group related tasks.
+### REQ-006 · approved · source: requirements:capabilities
 
-**Related:** EPIC-002
+Tasks capability group: the core unit of work, carrying an owner, a due date, and a status.
 
-### REQ-TASKS · approved · source: requirements:scope
+- Tasks with owners, due dates, and statuses.
 
-Tasks carry an owner, a due date and a status that tracks progress.
+### REQ-007 · approved · source: requirements:capabilities
 
-Capability: Tasks with owners, due dates, and statuses -- the core unit of work the team tracks and assigns within a project.
+Task Views capability group: the same tasks viewed interchangeably as a Kanban board or as a list.
 
-**Related:** EPIC-003
+- Kanban board view of tasks.
+- Task list view.
 
-### REQ-VIEWS · approved · source: requirements:scope
+### REQ-008 · approved · source: requirements:capabilities
 
-Tasks can be viewed interchangeably as a Kanban board or a flat list.
+Task Collaboration capability group: discussing, breaking down, and categorizing tasks in context.
 
-Capabilities: Kanban board view of tasks (grouped by status, drag-and-drop); Task list view (tabular, scannable). Both operate over the same underlying tasks.
-
-**Related:** EPIC-004
-
-### REQ-COLLAB · approved · source: requirements:scope
-
-Team members discuss and organize tasks via comments, checklists/subtasks, and labels.
-
-Capabilities: Task comments; Checklists/subtasks on tasks; Labels on tasks -- in-context collaboration features on individual tasks.
-
-**Related:** EPIC-005
-
-### REQ-DASHBOARD · approved · source: requirements:scope
-
-A projects overview dashboard gives an at-a-glance view of active work.
-
-Capability: Projects overview dashboard -- lists all projects for quick navigation and status scanning.
-
-**Related:** EPIC-002
+- Task comments.
+- Checklists / subtasks on tasks.
+- Labels on tasks.
 <!-- sdlc:auto:end narrative -->
 
 <!-- sdlc:auto:start summary -->
