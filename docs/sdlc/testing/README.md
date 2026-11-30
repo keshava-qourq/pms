@@ -3,17 +3,17 @@
 > Maintained by QuorQ AI SDLC. Text between `sdlc:auto` markers is regenerated; anything outside them is yours and is kept.
 
 <!-- sdlc:auto:start narrative -->
-### TEST-2026-S4 · draft · source: testing:sprint-4
+### TEST-SPRINT-4 · draft · source: testing:sprint4
 
-Sprint 4 test run shows all tests failing, with no passes recorded.
+Sprint 4 test run: all 6 tests failing, none passed; failures recorded as 6 known issues.
 
-Sprint 4 tests: 0 passed, 6 failing (6 known issues), 0 earlier-sprint tests still failing (no regressions reported against prior sprints). Covers the monochrome-theme and sign-in-copy-removal stories (US-013–US-018) delivered this sprint.
+0 passed, 6 failing (6 known issues). 0 earlier-sprint tests still failing (no regression introduced in prior sprints' tests).
 
-**Related:** US-013, US-014, US-015, US-016, US-017, US-018
+**Related:** US-014, US-015, US-016, US-017, US-018
 
-### TEST-2026-E2E · draft · source: testing:e2e-latest
+### TEST-E2E-LATEST · draft · source: testing:e2e
 
-Latest end-to-end run failed on the target sandbox with zero tests reported as passing out of zero total.
+Latest end-to-end test run failed, with 0 of 0 tests passing, executed against the target sandbox.
 
-Latest E2E run: failed, 0/0 passed, environment = target sandbox. 0/0 passed alongside a 'failed' result suggests no tests actually executed (possible run/environment setup issue) rather than a specific functional failure; flagged for follow-up rather than treated as a feature defect.
+Run result: failed, 0/0 passed, environment: target sandbox. No further detail on which flows were covered was provided.
 <!-- sdlc:auto:end narrative -->
