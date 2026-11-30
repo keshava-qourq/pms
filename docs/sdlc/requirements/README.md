@@ -5,61 +5,73 @@
 <!-- sdlc:auto:start narrative -->
 ## Summary
 
-### REQ-STACK-001 · approved · source: requirements:stack
+### REQ-TECH-STACK · approved · source: requirements:technology_stack
 
-Product owner approved a fixed technology stack (requirements v3): FastAPI backend, PostgreSQL database, React frontend, on AWS. Design must not substitute alternatives.
+Product owner approved a fixed technology stack: FastAPI backend, PostgreSQL database, React frontend, AWS cloud. Design must use exactly these, no substitutions.
 
-- Backend: FastAPI 0.115 - lean Python framework for straightforward CRUD, flat-permission admin tier, and outbound Slack/email integrations; auto-generates API docs.
-- Cloud: AWS - managed PostgreSQL, S3 for attachments, and compute in one vendor for a single internal team; scales down affordably for 25 users.
-- Database: PostgreSQL 16 - models highly relational data (projects, tasks, owners, due dates, comments, checklists, labels, task dependencies) and activity history; well within capacity for a few dozen projects/25 users.
-- Frontend: React 19 - drives three interchangeable live-updating views (Kanban, list, Gantt/timeline) plus drag-and-drop, inline comments and checklists from one responsive codebase (desktop + mobile browser only).
+- Backend: FastAPI 0.115 -- lean Python framework for straightforward CRUD, flat 'everyone can edit' permissions with a basic admin tier, one-way Slack/email webhook integrations, auto-generated API docs.
+- Cloud: AWS -- managed PostgreSQL, S3 for attachments, and app hosting in one vendor for a single internal team; scales down affordably for 25 users.
+- Database: PostgreSQL 16 -- models highly relational data (projects, tasks, owners, due dates, comments, checklists, labels, timeline dependencies) and activity history; well within capacity for a few dozen projects / 25 users.
+- Frontend: React 19 -- drives three interchangeable live-updating views (Kanban, list, Gantt/timeline), drag-and-drop, inline comments/checklists, from one responsive codebase for desktop and mobile browsers.
+Requirements version 3, delivery scope: lightweight.
 
-### REQ-SERVICES-001 · approved · source: requirements:services
+### REQ-SERVICES · approved · source: requirements:services
 
-Four runtime services approved for the project: S3 for attachments, SendGrid for email, Redis as a background queue, and Slack for team notifications.
+Four runtime services approved for the build: S3 file storage, SendGrid email, Redis queue, and a Slack webhook integration.
 
-- File storage: Amazon S3 (saas) - env AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION, S3_BUCKET - task file attachments belong in object storage, not the database.
-- Email: SendGrid (saas) - env SENDGRID_API_KEY - delivers email notifications and admin invites via a single API key.
-- Queue: Redis (container redis:7-alpine) - lightweight queue so outbound Slack/email side-effects don't block task saves, with retry on transient failure.
-- Chat: Slack (custom) - env SLACK_WEBHOOK_URL - pushes updates to the team's Slack channel via incoming webhook.
-Full API key list required by the app: AWS_ACCESS_KEY_ID, AWS_REGION, AWS_SECRET_ACCESS_KEY, REDIS_URL, S3_BUCKET, SENDGRID_API_KEY, SLACK_WEBHOOK_URL.
+- File storage: Amazon S3 (saas) -- env AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION, S3_BUCKET. Task attachments kept out of the database to stay cheap and fast.
+- Email: SendGrid (saas) -- env SENDGRID_API_KEY. Sends notification emails and admin invites.
+- Queue: Redis (container redis:7-alpine), used as a queue. Keeps outbound Slack/email side-effects off the save path, with retry on transient failure.
+- Chat: Slack (custom) -- env SLACK_WEBHOOK_URL. Pushes updates to a team channel via incoming webhook.
+Full required API key/env set: AWS_ACCESS_KEY_ID, AWS_REGION, AWS_SECRET_ACCESS_KEY, REDIS_URL, S3_BUCKET, SENDGRID_API_KEY, SLACK_WEBHOOK_URL (store all as secrets, e.g. SENDGRID_API_KEY=<sendgrid-api-key>, never literal values).
 
-### REQ-SCOPE-001 · approved · source: requirements:scope
+### REQ-SCOPE · approved · source: requirements:scope
 
-Delivery scope is 'lightweight'. In-scope capabilities cover sign-in, projects, tasks, two task views, and collaboration features; native mobile apps and two-way external sync are explicitly excluded.
+Delivery scope is lightweight: sign-in, projects, tasks, Kanban/list views, comments, checklists, labels, and a dashboard are in scope. Native mobile apps and two-way external sync are explicitly excluded.
 
-In scope: team member sign-in; projects to organize work; tasks with owners, due dates and statuses; Kanban board view; task list view; task comments; checklists/subtasks; labels on tasks; projects overview dashboard; email and password sign-in (no SSO in v1).
-Out of scope - do not design or build: native iOS/Android mobile apps; two-way sync with external systems such as Jira, GitHub, calendars, or file storage.
+In scope: team member sign-in; projects to organize work; tasks with owners, due dates, statuses; Kanban board view; task list view; task comments; checklists/subtasks; labels on tasks; projects overview dashboard; email and password sign-in (no SSO in v1).
+Out of scope -- do not design or build: native iOS/Android mobile apps; two-way sync with external systems such as Jira, GitHub, calendars, or file storage.
+Requirements version 3, status approved.
 
-### REQ-FEAT-001 · approved · source: requirements:capabilities
+### REQ-FEAT-AUTH · approved · source: requirements:scope
 
-Authentication feature group: email/password sign-in for team members, with no SSO in the first version.
+Team members sign in with email and password; no SSO/SAML in this version.
 
-Capabilities: Team member sign-in; Email and password sign-in (no SSO in the first version).
+Capability: team member sign-in; email and password sign-in (no SSO in the first version).
 
-### REQ-FEAT-002 · approved · source: requirements:capabilities
+**Related:** ARCH-COMP-BACKEND, ARCH-CP-SIGNIN
 
-Projects feature group: organizing work into projects with an at-a-glance overview dashboard.
+### REQ-FEAT-PROJECTS · approved · source: requirements:scope
 
-Capabilities: Projects to organize work; Projects overview dashboard.
+Projects organize related tasks, with an overview dashboard for at-a-glance status across the team's active projects.
 
-### REQ-FEAT-003 · approved · source: requirements:capabilities
+Capabilities: projects to organize work; projects overview dashboard.
 
-Tasks feature group: tasks carry an owner, due date, and status to track responsibility and progress.
+**Related:** ARCH-COMP-BACKEND, ARCH-COMP-DB
 
-Capabilities: Tasks with owners, due dates, and statuses.
+### REQ-FEAT-TASKS · approved · source: requirements:scope
 
-### REQ-FEAT-004 · approved · source: requirements:capabilities
+Tasks carry an owner, due date, and status so responsibility and timing for work are clear.
 
-Task Views feature group: the same tasks viewable interchangeably as a Kanban board or a list.
+Capability: tasks with owners, due dates, and statuses.
 
-Capabilities: Kanban board view of tasks; Task list view.
+**Related:** ARCH-COMP-BACKEND, ARCH-COMP-DB
 
-### REQ-FEAT-005 · approved · source: requirements:capabilities
+### REQ-FEAT-VIEWS · approved · source: requirements:scope
 
-Collaboration feature group: discussion, progress breakdown, and categorization on individual tasks.
+Tasks can be viewed interchangeably as a Kanban board or as a flat list.
 
-Capabilities: Task comments; Checklists / subtasks on tasks; Labels on tasks.
+Capabilities: Kanban board view of tasks; task list view.
+
+**Related:** ARCH-COMP-FRONTEND, ARCH-CP-KANBAN
+
+### REQ-FEAT-COLLAB · approved · source: requirements:scope
+
+Team members collaborate on individual tasks through comments, checklists/subtasks, and labels.
+
+Capabilities: task comments; checklists / subtasks on tasks; labels on tasks.
+
+**Related:** ARCH-COMP-BACKEND, ARCH-COMP-DB
 <!-- sdlc:auto:end narrative -->
 
 <!-- sdlc:auto:start summary -->
